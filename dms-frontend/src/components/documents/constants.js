@@ -39,3 +39,32 @@ export function countDescendants(node) {
   for (const c of node.children ?? []) n += 1 + countDescendants(c);
   return n;
 }
+
+// Drawings with an uploaded file in `folderPath` or any subfolder below it.
+export function filesUnderFolder(drawings, folderPath) {
+  const prefix = `${folderPath}/`;
+  return drawings.filter(d => {
+    if (!d.path) return false;
+    const fp = d.folderPath || "";
+    return fp === folderPath || fp.startsWith(prefix);
+  });
+}
+
+// Case-insensitive match on drawing number, title, rev, status or uploaded file name.
+export function fileMatchesSearch(d, query) {
+  const q        = query.toLowerCase();
+  const filename = d.path?.split("/").pop()?.toLowerCase() ?? "";
+  return Boolean(
+    d.number?.toLowerCase().includes(q) ||
+    d.title?.toLowerCase().includes(q)  ||
+    d.rev?.toLowerCase().includes(q)    ||
+    d.status?.toLowerCase().includes(q) ||
+    filename.includes(q)
+  );
+}
+
+// Where a file sits relative to the current folder ("Level 2 / Slabs"), or null if it's directly in it.
+export function folderLocation(fileFolderPath, currentFolderPath) {
+  if (!fileFolderPath || fileFolderPath === currentFolderPath) return null;
+  return fileFolderPath.slice(currentFolderPath.length + 1).split("/").join(" / ");
+}

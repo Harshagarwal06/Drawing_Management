@@ -1,10 +1,10 @@
 import { memo } from "react";
-import { Eye, Download } from "lucide-react";
+import { Eye, Download, FolderOpen } from "lucide-react";
 import { STATUS_PILL, STATUS_LABEL, STATUS_BAR, EXT_STYLE } from "./constants";
 import { fileNameFromPath, openSignedDrawingFile } from "../../utils/signedFiles";
 import FileMenu from "./FileMenu";
 
-export default memo(function FileCard({ d, token, viewMode, onDelete, onEditMetadata, onRename, onMove, onNewRevision, onViewHistory, onToast }) {
+export default memo(function FileCard({ d, token, viewMode, location, onDelete, onEditMetadata, onRename, onMove, onNewRevision, onViewHistory, onToast }) {
   const filename    = d.fileName || fileNameFromPath(d.path);
   const ext         = (filename.split(".").pop() || "").toUpperCase();
   const extStyle    = EXT_STYLE[ext] ?? "bg-surface-container text-on-surface-variant";
@@ -43,6 +43,12 @@ export default memo(function FileCard({ d, token, viewMode, onDelete, onEditMeta
         <div className="flex-1 min-w-0">
           <p className="text-[13px] font-bold text-primary font-mono leading-tight">{d.number}</p>
           <p className="text-[11px] text-on-surface-variant truncate">{d.title}</p>
+          {location && (
+            <p className="flex items-center gap-1 text-[10px] text-on-surface-variant truncate" title={location}>
+              <FolderOpen size={10} className="shrink-0" />
+              <span className="truncate">{location}</span>
+            </p>
+          )}
         </div>
         <span className="font-mono text-[11px] text-on-surface-variant hidden sm:block shrink-0">Rev {d.rev || "—"}</span>
         {d.issueDate && <span className="text-[11px] text-on-surface-variant hidden lg:block shrink-0">{d.issueDate}</span>}
@@ -76,6 +82,12 @@ export default memo(function FileCard({ d, token, viewMode, onDelete, onEditMeta
 
         <p className="font-mono text-[13px] font-bold text-primary leading-tight mb-0.5">{d.number}</p>
         <p className="text-[11px] text-on-surface-variant leading-snug line-clamp-2 flex-1 mb-3">{d.title}</p>
+        {location && (
+          <p className="flex items-center gap-1 text-[10px] text-on-surface-variant -mt-2 mb-3 min-w-0" title={location}>
+            <FolderOpen size={11} className="shrink-0" />
+            <span className="truncate">{location}</span>
+          </p>
+        )}
 
         <div className="flex items-center justify-between mt-auto">
           <div className="flex flex-col gap-0.5">

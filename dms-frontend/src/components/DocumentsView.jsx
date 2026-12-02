@@ -6,7 +6,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-import { countDescendants, projectDot } from "./documents/constants";
+import { countDescendants, projectDot, filesUnderFolder, fileMatchesSearch, folderLocation } from "./documents/constants";
 import { MS_30_DAYS } from "../constants";
 import FileCard from "./documents/FileCard";
 import FolderCard from "./documents/FolderCard";
@@ -542,19 +542,10 @@ export default function DocumentsView({
     )
     .sort((a, b) => _naturalSort.compare(a.child.name, b.child.name));
 
-  const filteredFiles = currentFiles
-    .filter(d => {
-      if (!localSearch) return true;
-      const q        = localSearch.toLowerCase();
-      const filename = d.path?.split("/").pop()?.toLowerCase() ?? "";
-      return (
-        d.number?.toLowerCase().includes(q) ||
-        d.title?.toLowerCase().includes(q)  ||
-        d.rev?.toLowerCase().includes(q)    ||
-        d.status?.toLowerCase().includes(q) ||
-        filename.includes(q)
-      );
-    })
+  // While searching, files are matched in this folder and every subfolder below it.
+  const searchPool    = localSearch ? filesUnderFolder(drawings, currentFolderPath) : currentFiles;
+  const filteredFiles = searchPool
+    .filter(d => !localSearch || fileMatchesSearch(d, localSearch))
     // Mobile filter chips — composes with search. Only settable on mobile, so on
     // md+ this is always "all" (no-op) and desktop rendering stays unchanged.
     .filter(d => {
@@ -666,7 +657,7 @@ export default function DocumentsView({
             type="text"
             value={localSearch}
             onChange={e => setLocalSearch(e.target.value)}
-            placeholder="Search in this folder…"
+            placeholder="Search this folder and subfolders…"
             className="w-full pl-11 pr-10 py-3 text-[14px] rounded-full bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
           />
           {localSearch && (
@@ -777,7 +768,7 @@ export default function DocumentsView({
                 type="text"
                 value={localSearch}
                 onChange={e => setLocalSearch(e.target.value)}
-                placeholder="Search in this folder…"
+                placeholder="Search this folder and subfolders…"
                 className="pl-8 pr-7 py-1.5 text-[12px] w-full sm:w-[200px] bg-surface-container-low border border-border-slate rounded-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary/20 focus:border-primary transition-all"
               />
               {localSearch && (
@@ -994,9 +985,9 @@ export default function DocumentsView({
                   <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
                     Files — {filteredFiles.length}
                   </p>
-                  {searchActive && filteredFiles.length < currentFiles.length && (
+                  {searchActive && filteredFiles.length < searchPool.length && (
                     <span className="text-[10px] text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded-full">
-                      {filteredFiles.length} of {currentFiles.length}
+                      {filteredFiles.length} of {searchPool.length}
                     </span>
                   )}
                 </div>
@@ -1008,6 +999,7 @@ export default function DocumentsView({
                         d={d}
                         token={token}
                         viewMode="grid"
+                        location={folderLocation(d.folderPath, currentFolderPath)}
                         onDelete={onDeleteDrawing ? setConfirmDeleteDrawing : undefined}
                         onEditMetadata={onDeleteDrawing ? setEditDrawing   : undefined}
                         onRename=      {onDeleteDrawing ? setRenameDrawing  : undefined}
@@ -1026,6 +1018,7 @@ export default function DocumentsView({
                         d={d}
                         token={token}
                         viewMode="list"
+                        location={folderLocation(d.folderPath, currentFolderPath)}
                         onDelete={onDeleteDrawing ? setConfirmDeleteDrawing : undefined}
                         onEditMetadata={onDeleteDrawing ? setEditDrawing   : undefined}
                         onRename=      {onDeleteDrawing ? setRenameDrawing  : undefined}
