@@ -6,7 +6,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-import { countDescendants, projectDot } from "./documents/constants";
+import { countDescendants, projectDot, filesUnderFolder, fileMatchesSearch, folderLocation } from "./documents/constants";
 import FileCard from "./documents/FileCard";
 import FolderCard from "./documents/FolderCard";
 import EditMetadataModal from "./documents/EditMetadataModal";
@@ -457,19 +457,10 @@ export default function DocumentsView({
     )
     .sort((a, b) => _naturalSort.compare(a.child.name, b.child.name));
 
-  const filteredFiles = currentFiles
-    .filter(d => {
-      if (!localSearch) return true;
-      const q        = localSearch.toLowerCase();
-      const filename = d.path?.split("/").pop()?.toLowerCase() ?? "";
-      return (
-        d.number?.toLowerCase().includes(q) ||
-        d.title?.toLowerCase().includes(q)  ||
-        d.rev?.toLowerCase().includes(q)    ||
-        d.status?.toLowerCase().includes(q) ||
-        filename.includes(q)
-      );
-    })
+  // While searching, files are matched in this folder and every subfolder below it.
+  const searchPool    = localSearch ? filesUnderFolder(drawings, currentFolderPath) : currentFiles;
+  const filteredFiles = searchPool
+    .filter(d => !localSearch || fileMatchesSearch(d, localSearch))
     .sort((a, b) => _naturalSort.compare(a.number ?? "", b.number ?? ""));
 
   const searchActive = localSearch.length > 0;
@@ -557,7 +548,7 @@ export default function DocumentsView({
                 type="text"
                 value={localSearch}
                 onChange={e => setLocalSearch(e.target.value)}
-                placeholder="Search in this folder…"
+                placeholder="Search this folder and subfolders…"
                 className="min-h-11 pl-9 pr-11 py-2 text-[12px] w-full sm:w-[220px] bg-surface-container-low border border-border-slate rounded-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary/20 focus:border-primary transition-colors"
               />
               {localSearch && (
@@ -772,9 +763,9 @@ export default function DocumentsView({
                   <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
                     Files — {filteredFiles.length}
                   </p>
-                  {searchActive && filteredFiles.length < currentFiles.length && (
+                  {searchActive && filteredFiles.length < searchPool.length && (
                     <span className="text-[10px] text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded-full">
-                      {filteredFiles.length} of {currentFiles.length}
+                      {filteredFiles.length} of {searchPool.length}
                     </span>
                   )}
                 </div>
@@ -785,6 +776,7 @@ export default function DocumentsView({
                         key={d.id}
                         d={d}
                         viewMode="grid"
+                        location={folderLocation(d.folderPath, currentFolderPath)}
                         onDelete={onDeleteDrawing ? setConfirmDeleteDrawing : undefined}
                         onEditMetadata={onDeleteDrawing ? setEditDrawing   : undefined}
                         onRename=      {onDeleteDrawing ? setRenameDrawing  : undefined}
@@ -801,6 +793,7 @@ export default function DocumentsView({
                         key={d.id}
                         d={d}
                         viewMode="list"
+                        location={folderLocation(d.folderPath, currentFolderPath)}
                         onDelete={onDeleteDrawing ? setConfirmDeleteDrawing : undefined}
                         onEditMetadata={onDeleteDrawing ? setEditDrawing   : undefined}
                         onRename=      {onDeleteDrawing ? setRenameDrawing  : undefined}
